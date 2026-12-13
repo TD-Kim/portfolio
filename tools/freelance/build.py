@@ -6,8 +6,8 @@
 
 - 회사 프로젝트 내용은 tools/career_pdf/build.py(경력기술서 원문)를 그대로 가져온다.
 - 개인 프로젝트·학력·자격은 data.json 에서 가져온다. 추측으로 채우지 않는다.
-- 지원 분야와 생년월일·연락처·주소·병역 등은 저장소가 공개라서 private.json(커밋 안 함)에서만 읽는다.
-  없으면 빈칸으로 둔다.
+- 사진(photo.png)과 생년월일·연락처·주소는 저장소가 공개라서 private.json(커밋 안 함)에서만 읽는다.
+  둘 다 커밋하지 않는다. 없으면 빈칸으로 둔다.
 """
 import html
 import json
@@ -32,7 +32,6 @@ if (HERE / "private.json").exists():
     P = json.loads((HERE / "private.json").read_text(encoding="utf-8"))
 
 AS_OF = (2026, 12)  # 경력 계산 기준 월
-TARGET = P.get("target", "")  # 지원 분야 (예: 프로젝트명 · 역할). 공개 저장소라 private.json 에만 둔다
 e = html.escape
 
 
@@ -169,66 +168,111 @@ def ul(items) -> str:
     return "<ul>" + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
 
 
-def personal() -> str:
-    return kv_table([
-        ("성명", "김진용 (Jinyong Kim)"),
-        ("생년월일", blank("birth")),
-        ("연락처", blank("phone")),
-        ("이메일", e(D["contact"]["email"])),
-        ("주소", blank("address")),
-        ("병역", blank("military")),
-        ("지원 분야", e(TARGET)),
-        ("투입 가능일", blank("available")),
-        ("총 경력", f"{TOTAL} ({FIRST[0]}.{FIRST[1]:02d} ~ 현재, {AS_OF[0]}.{AS_OF[1]:02d} 기준)"),
-        ("포트폴리오", f'{e(D["siteUrl"])}<br>GitHub: {e(D["contact"]["links"][0]["url"])}'),
-    ], head="인적 사항")
+# ---------- 1. 이력서 (사용자가 준 이력서 디자인: 사진 + 번호 붙은 섹션) ----------
+RESUME_CSS = """
+@page { size: A4; margin: 28pt 0 30pt; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Noto Sans KR", sans-serif; color: #111; font-size: 9.5pt; line-height: 1.5; }
+.sheet { padding: 0 30pt; }
+.top { border-top: 2.6pt solid #000; padding: 26pt 22pt 22pt; display: flex; gap: 60pt; align-items: center; border-bottom: 0.75pt solid #000; }
+.photo { width: 104pt; height: 135pt; object-fit: cover; border: 0.6pt solid #000; box-shadow: 1pt 1pt 0 #000; flex: none; }
+.name { font-size: 28pt; font-weight: 700; letter-spacing: 3pt; margin-bottom: 10pt; }
+.info { display: grid; grid-template-columns: 120pt auto; row-gap: 5pt; font-size: 10pt; }
+.info dt { font-weight: 500; }
+.info dd { font-weight: 400; color: #222; }
+section { break-inside: avoid; page-break-inside: avoid; }
+section.split { break-inside: auto; page-break-inside: auto; }
+.sec-h { break-after: avoid; page-break-after: avoid; }
+.str { break-inside: avoid; page-break-inside: avoid; }
+.sec-h { display: flex; align-items: baseline; gap: 12pt; padding: 10pt 18pt 8pt; border-bottom: 0.75pt solid #999; }
+.sec-h b { font-size: 13pt; font-weight: 700; }
+.sec-h .no { font-weight: 500; margin-right: -6pt; }
+.sec-h .en { font-size: 8pt; color: #888; letter-spacing: 0.4pt; }
+.sec-h .aside { margin-left: auto; font-size: 8.5pt; color: #555; }
+.rows { padding: 8pt 24pt 10pt; border-bottom: 0.75pt solid #000; }
+.row { display: grid; grid-template-columns: 136pt 124pt 1fr; padding: 2.5pt 0; }
+.row > :first-child { font-weight: 500; }
+.rows.dotted { padding-top: 0; padding-bottom: 0; }
+.rows.dotted .row { padding: 9pt 0; align-items: center; }
+.rows.dotted .row + .row { border-top: 0.6pt dotted #888; }
+.str { display: grid; grid-template-columns: 136pt 1fr; padding: 7pt 0; }
+.str + .str { border-top: 0.6pt dotted #888; }
+.str > b { font-weight: 500; }
+.str ul { list-style: none; }
+.str li { padding-left: 9pt; text-indent: -9pt; line-height: 14pt; color: #222; }
+.str li::before { content: "· "; }
+.skills { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 40pt; row-gap: 2pt; padding: 8pt 24pt 10pt; }
+"""
+
+STRENGTHS = [
+    ("Java · Spring", [
+        f"Java·Spring 기반 실무 {TOTAL} (병무청·K-water·국가정보자원관리원 등 공공기관 사업 포함)",
+        "Spring Boot 신규 설계·구축(LMS 단독), Legacy Spring → Spring Boot 전환, C 배치 → Spring Batch 전환",
+        "Oracle SQL 분석·튜닝, PL/SQL, MyBatis",
+    ]),
+    ("LLM 바이브 코딩", [
+        "Claude Code로 AI 챗봇 서비스를 기획부터 배포·운영까지 직접 수행 (요구사항 정의 → AI 구현 → 검토·테스트 → PR 반영)",
+        "프로젝트 스킬·테스트 자동화를 설정해 AI가 만든 코드를 검증하는 방식으로 작업",
+    ]),
+    ("AX · AI 서비스", [
+        "AI 챗봇(Claude API·Tool Use·프롬프트 캐싱) 개발 후 실제 운영 중: 접근 제어, 비용 한도, 프롬프트 인젝션 방어, 운영 자동화",
+        "AI TOP 100 (2026) 예선: 카카오톡 AI 상담 에이전트 5시간 개발·배포, 공격 시나리오 20/20 방어",
+        "온톨로지 기반 AI 에이전트(사람 승인 흐름), GraphRAG(Neo4j) 강의 수료 후 실습",
+    ]),
+    ("운영", [
+        "정관장 POS 유지보수, 클라이언트 프로그램 개선, Red Hat 서버 초기 세팅·장애 분석",
+        "국가정보자원관리원 클라우드 운영 예방점검 자동화 (국가정보자원관리원장 표창)",
+        "Docker·Jenkins·GitHub Actions 배포 자동화, Nginx·MariaDB 복제 기반 운영 환경 구성",
+    ]),
+]
 
 
-# ---------- 1. 이력서 ----------
 def resume() -> str:
-    edu = [c for c in D["credentials"] if "학교" in c["title"]]
-    certs = [c for c in D["credentials"] if c["title"] in ("DAsP", "정보처리기사")]
-    awards = [c for c in D["credentials"] if "표창" in c["title"]]
-    exp = D["experience"]
-    body = ["<h1>이 력 서</h1>", personal()]
-    body.append("<h2>▣ 지원 조건별 핵심 역량</h2>")
-    body.append(grid(["요구 조건", "보유 역량"], ["118pt", None], [
-        [("Java", "label"), (ul([
-            f"Java·Spring 기반 실무 {TOTAL} (병무청·K-water·국가정보자원관리원 등 공공기관 사업 포함)",
-            "Spring Boot 신규 설계·구축(LMS 단독), Legacy Spring → Spring Boot 전환, C 배치 → Spring Batch 전환",
-            "Oracle SQL 분석·튜닝, PL/SQL, MyBatis",
-        ]), "")],
-        [("LLM 바이브 코딩", "label"), (ul([
-            "Claude Code로 AI 챗봇 서비스를 기획부터 배포·운영까지 직접 수행 (요구사항 정의 → AI 구현 → 검토·테스트 → PR 반영)",
-            "프로젝트 스킬·테스트 자동화를 설정해 AI가 만든 코드를 검증하는 방식으로 작업",
-        ]), "")],
-        [("AX 프로젝트 (우대)", "label"), (ul([
-            "AI 챗봇(Claude API·Tool Use·프롬프트 캐싱) 개발 후 실제 운영 중: 접근 제어, 비용 한도, 인젝션 방어, 운영 자동화",
-            "AI TOP 100 (2026) 예선: 카카오톡 AI 상담 에이전트 5시간 개발·배포, 공격 시나리오 20/20 방어",
-            "온톨로지 기반 AI 에이전트(사람 승인 흐름) 강의 실습",
-        ]), "")],
-        [("운영", "label"), (ul([
-            "정관장 POS 유지보수, 클라이언트 프로그램 개선, Red Hat 서버 초기 세팅·장애 분석",
-            "국가정보자원관리원 클라우드 운영 예방점검 자동화 (국가정보자원관리원장 표창)",
-            "Docker·Jenkins·GitHub Actions 배포 자동화, Nginx·MariaDB 복제 기반 운영 환경 구성",
-        ]), "")],
-    ]))
-    body.append("<section><h2>▣ 경력 사항</h2>")
-    body.append(grid(["기간", "회사", "주요 업무"], ["110pt", "110pt", None],
-                     [[(e(x["period"].replace(" — ", " ~ ").replace("현재", "현재")), "c"), (e(x["title"]), "c"), (e(x["desc"]), "")] for x in exp]) + "</section>")
-    body.append("<h2>▣ 학력 · 자격 · 수상</h2>")
-    rows = [[(c["year"], "c"), ("학력", "c"), (e(c["title"] + " " + c["desc"]), "")] for c in edu]
-    rows += [[(c["year"], "c"), ("자격", "c"), (e(c["title"] + (f" ({c['desc']})" if c["desc"] else "")), "")] for c in certs]
-    rows += [[(c["year"], "c"), ("수상", "c"), (e(c["title"] + f" ({c['desc']})"), "")] for c in awards]
-    rows.sort(key=lambda r: r[0][0], reverse=True)
-    body.append(grid(["연도", "구분", "내용"], ["60pt", "60pt", None], rows))
-    body.append("<h2>▣ 교육 · 학습</h2>")
-    body.append(grid(["구분", "내용"], ["118pt", None], [
-        [("개발자 양성과정", "label"), ("대덕인재개발원 (2020.12 ~ 2021.02) · 팀 프로젝트: 헬스케어 머천다이징 솔루션 (egovFramework, Oracle)", "")],
-        [("GraphRAG", "label"), (e("Neo4j 지식그래프 · GraphRAG 강의 수료 후 혼자 연습 중 (벡터 검색, Text2Cypher, LangGraph 에이전트, RAGAS 평가)"), "")],
-        [("FDE · AI 에이전트", "label"), (e("온톨로지 기반 AI 에이전트 강의 수료 후 혼자 연습 중 (Claude Agent SDK, 사람 승인 흐름)"), "")],
-    ]))
-    return page("김진용 이력서", "".join(body))
+    import base64
+    photo = HERE / "photo.png"
+    img = (f'<img class="photo" src="data:image/png;base64,{base64.b64encode(photo.read_bytes()).decode()}" alt="">'
+           if photo.exists() else '<div class="photo"></div>')
+
+    def sec(no, title, en, inner, cls="rows", aside="", split=False):
+        a = f'<span class="aside">{e(aside)}</span>' if aside else ""
+        return (f'<section{' class="split"' if split else ''}><div class="sec-h"><span class="no">{no}.</span><b>{e(title)}</b><span class="en">{en}</span>{a}</div>'
+                f'<div class="{cls}">{inner}</div></section>')
+
+    def rows(items):
+        return "".join("<div class=\"row\">" + "".join(f"<span>{x}</span>" for x in r) + "</div>" for r in items)
+
+    head = (f'<div class="top">{img}<div><div class="name">김진용</div><dl class="info">'
+            f'<dt>이메일</dt><dd>{e(D["contact"]["email"])}</dd>'
+            f'<dt>연락처</dt><dd>{blank("phone")}</dd>'
+            f'<dt>주소</dt><dd>{blank("address")}</dd>'
+            f'<dt>생년월일</dt><dd>{blank("birth")}</dd></dl></div></div>')
+    edu = rows([("배재 대학교 석사", "2025년 02월 졸업", "스마트ICT융합학과"),
+                ("한국기술교육 대학교 학사", "2019년 08월 졸업", "메카트로닉스 공학부(생산시스템 학과)")])
+    exp = rows([("에니아소프트", "2025년 6월 ~ 현재", "병무청 디지털 플랫폼 개발"),
+                ("에이치에스 컴퍼니", "2023년 2월 ~ 2025년 5월", "사내 LMS 개발, 클라이언트 유지보수, 기업 홈페이지 개발"),
+                ("님버스테크", "2022년 3월 ~ 2023년 2월", "Brity RPA 활용 자동화 프로그램 개발<br>클라우드 운영 예방점검 자동화 개발"),
+                ("대신네트웍스", "2021년 12월 ~ 2022년 2월", "정관장 POS 시스템 유지보수"),
+                ("삼양데이타시스템", "2021년 3월 ~ 2021년 12월", "K-water 업무시스템 통합 구축 사업")])
+    strengths = "".join(f'<div class="str"><b>{e(t)}</b>{ul(b)}</div>' for t, b in STRENGTHS)
+    certs = rows([("DAsP", "2021년 1월", "준전문가"), ("정보처리기사", "2020년 11월", "기사"), ("6시그마", "2016년 10월", "Green Belt")])
+    acts = rows([("포트폴리오 AI 챗봇", "2026년 11월 ~ 운영 중", "Claude API 기반 경력 Q&amp;A 챗봇 개발·운영"),
+                 ("AI TOP 100 예선 참가", "2026년 10월", "카카오톡 챗봇 상담 에이전트 개발(with claude)"),
+                 ("표창장", "2022년 12월", "국가정보자원관리원장 표창"),
+                 ("개발자 양성과정", "2020년 6월 ~ 2021년 2월", "대덕인재개발원")])
+    skills = "".join(f"<span>{e(s)}</span>" for s in [
+        "Java", "Docker", "Spring Security · JWT", "Linux",
+        "Spring Boot", "Git", "Jenkins · GitHub Actions(CI/CD)", "Claude Code",
+        "Oracle", "SQL 튜닝", "Nginx", ""])
+    body = (head
+            + sec(1, "학력 사항", "EDUCATION", edu)
+            + sec(2, "경력 사항", "EXPERIENCE", exp, "rows dotted", f"총 {TOTAL} ({AS_OF[0]}년 {AS_OF[1]}월 기준)")
+            + sec(3, "핵심 역량", "KEY STRENGTHS", strengths, split=True)
+            + sec(4, "자격 사항", "CERTIFICATES", certs)
+            + sec(5, "수상 및 활동", "AWARDS &amp; ACTIVITIES", acts)
+            + sec(6, "핵심 스킬", "CORE SKILLS", skills, "skills"))
+    return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>김진용 이력서</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>{RESUME_CSS}</style></head><body><div class="sheet">{body}</div></body></html>"""
 
 
 # ---------- 2. 기술경력서 ----------
@@ -243,7 +287,7 @@ def project_table(title, period, client, company, role, env, duties) -> str:
 
 def career() -> str:
     body = ["<h1>기 술 경 력 서</h1>"]
-    body.append(kv_table([("성명", "김진용"), ("지원 분야", e(TARGET)), ("총 경력", f"{TOTAL} ({AS_OF[0]}.{AS_OF[1]:02d} 기준)")]))
+    body.append(kv_table([("성명", "김진용"), ("총 경력", f"{TOTAL} ({AS_OF[0]}.{AS_OF[1]:02d} 기준)")]))
     body.append("<h2>▣ 프로그래밍 기술</h2>")
     body.append(kv_table([(k, e(v)) for k, v in CAREER["skills"]] + [("LLM 활용", "Claude Code (바이브 코딩), Claude API · Claude Agent SDK")]))
     body.append("<h2>▣ 수행 프로젝트 (최근 순)</h2>")
@@ -298,17 +342,16 @@ SKILLS = [
 
 def inventory() -> str:
     body = ["<h1>스 킬 인 벤 토 리</h1>"]
-    body.append(kv_table([("성명", "김진용"), ("지원 분야", e(TARGET)), ("총 경력", f"{TOTAL} ({AS_OF[0]}.{AS_OF[1]:02d} 기준)")]))
+    body.append(kv_table([("성명", "김진용"), ("총 경력", f"{TOTAL} ({AS_OF[0]}.{AS_OF[1]:02d} 기준)")]))
     body.append('<p class="note">숙련도 — 상: 설계·구축을 직접 함 / 중: 기능 개발·수정을 함 / 하: 사용·조회 수준.'
-                " 실무 경력은 회사 프로젝트 기간을 월 단위로 합친 값(겹치는 달은 한 번만)이며, 개인·대회 프로젝트는 넣지 않았습니다.</p>")
+                "</p>")
     rows = []
     for cat, name, lv, nos, note in SKILLS:
-        m = len(set().union(*(months(p(n)[2]) for n in nos))) if nos else 0
         used = ", ".join(SHORT[n] for n in nos)
-        rows.append([(e(cat), "c"), (e(name), ""), (lv, "c"), (f"{m}개월" if m else "-", "r"), (e(used or "개인·대회 프로젝트"), ""), (e(note), "")])
+        rows.append([(e(cat), "c"), (e(name), ""), (lv, "c"), (e(used or "개인·대회 프로젝트"), ""), (e(note), "")])
     body.append('<h2>▣ 보유 기술</h2>')
-    body.append(grid(["구분", "기술", "숙련도", "실무 경력", "사용 프로젝트", "비고"],
-                     ["60pt", "104pt", "38pt", "52pt", "112pt", None], rows, split=True))
+    body.append(grid(["구분", "기술", "숙련도", "사용 프로젝트", "비고"],
+                     ["60pt", "116pt", "40pt", "124pt", None], rows, split=True))
     return page("김진용 스킬인벤토리", "".join(body))
 
 
