@@ -180,7 +180,7 @@ RESUME_CSS = """
 body { font-family: "Noto Sans KR", sans-serif; color: #111; font-size: 9.5pt; line-height: 1.5; }
 .sheet { padding: 0 30pt; }
 .top { border-top: 2.6pt solid #000; padding: 26pt 22pt 22pt; display: flex; gap: 60pt; align-items: center; border-bottom: 0.75pt solid #000; }
-.photo { width: 87pt; height: 110pt; object-fit: cover; flex: none; margin-left: 10pt; }
+.photo { width: 87pt; height: 117pt; object-fit: cover; flex: none; margin-left: 10pt; }
 .name { font-size: 28pt; font-weight: 700; letter-spacing: 3pt; margin-bottom: 10pt; }
 .info { display: grid; grid-template-columns: 120pt auto; row-gap: 5pt; font-size: 10pt; }
 .info dt { font-weight: 500; }
