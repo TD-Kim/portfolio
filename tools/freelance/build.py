@@ -140,6 +140,11 @@ li::before { content: "- "; }
 .blank { display: inline-block; min-width: 120pt; }
 .note { font-size: 8.5pt; color: #333; margin-top: 4pt; }
 .summary li { line-height: 16pt; }
+.ax { break-before: page; page-break-before: always; }
+.ax h2 { margin-top: 0; }
+.ax table + table { margin-top: 14pt; }
+.ax td { padding: 2pt 5pt; line-height: 13.5pt; }
+.ax li { line-height: 13.5pt; }
 """
 
 
@@ -175,7 +180,7 @@ RESUME_CSS = """
 body { font-family: "Noto Sans KR", sans-serif; color: #111; font-size: 9.5pt; line-height: 1.5; }
 .sheet { padding: 0 30pt; }
 .top { border-top: 2.6pt solid #000; padding: 26pt 22pt 22pt; display: flex; gap: 60pt; align-items: center; border-bottom: 0.75pt solid #000; }
-.photo { width: 104pt; height: 135pt; object-fit: cover; border: 0.6pt solid #000; box-shadow: 1pt 1pt 0 #000; flex: none; }
+.photo { width: 87pt; height: 110pt; object-fit: cover; flex: none; margin-left: 10pt; }
 .name { font-size: 28pt; font-weight: 700; letter-spacing: 3pt; margin-bottom: 10pt; }
 .info { display: grid; grid-template-columns: 120pt auto; row-gap: 5pt; font-size: 10pt; }
 .info dt { font-weight: 500; }
@@ -294,9 +299,11 @@ def career() -> str:
     for no, name, period, env, duties in WORK:
         client, company, role = META[no]
         body.append(project_table(name, period_label(period), client, company, role, env, duties))
-    body.append("<h2>▣ AX 관련 프로젝트 (개인 · 대회 · 강의 실습)</h2>")
+    # AX 프로젝트는 새 쪽에서 시작해 한 쪽에 모두 담는다
+    body.append('<div class="ax"><h2>▣ AX 관련 프로젝트 (개인 · 대회 · 강의 실습)</h2>')
     for name, period, kind, role, env, duties in AX:
         body.append(project_table(name, period, kind, "개인", role, env, duties))
+    body.append("</div>")
     return page("김진용 기술경력서", "".join(body))
 
 
