@@ -62,7 +62,7 @@ projects = [
       "Nginx SSL 인증서 적용(HTTPS) 및 리버스 프록시 및 로드밸런싱 설정",
       "MariaDB 복제(Replication) 기반 DB 고가용성 환경 구성",
       "GitHub으로 코드 관리 및 이슈 트래킹, 배포 릴리즈 관리",
-      "Red Hat 서버 초기 세팅 및 장애 분석"]),
+      "Red Hat 서버 IDC 입고·설치, 네트워크 인터페이스 설정, 초기 세팅 및 장애 분석"]),
     (6, "기업 홈페이지 구축 및 클라이언트 프로그램 개선", "2023-02 ~ 2023-12",
      "Java 17, Spring Boot 3.3.2, MyBatis, MariaDB 10.11, jQuery 3.x, HTML5, CSS3(Sass), JavaScript(ES6), Docker, Nginx, GitHub, Redmine, GitHub Actions",
      ["요구사항 분석 및 시스템 아키텍처 설계",
