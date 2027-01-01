@@ -41,7 +41,7 @@ projects = [
      "Java 17, Spring Boot 3.3.7, MyBatis, MariaDB 10.11, React 18, Vite, Redux Toolkit, React Query(TanStack Query), "
      "React Router, axios, hls.js, video.js, MUI, Ant Design, HTML5, CSS3 (Sass), JavaScript (ES6), Tailwind, Docker, "
      "Nginx, GitHub, NFS, FFmpeg, inotify, Jenkins, GitHub Actions, Linux(Red Hat), Firebase",
-     ["단독 책임으로 요구사항 분석, 아키텍처 설계 및 전체 시스템 설계 수행",
+     ["2인 팀에서 본인이 설계·개발·배포·운영 주도 (요구사항 분석, 아키텍처 및 전체 시스템 설계 포함)",
       "DB 설계",
       "Spring Security 구조 설계, Access·Refresh 토큰 발급·재발급, 권한 관리",
       "PASS 인증 기반 로그인/회원가입 기능 설계 및 구현 (Spring Security, JWT)",

@@ -43,7 +43,7 @@ def blank(key: str) -> str:
 # ---------- 회사 프로젝트 (경력기술서 원문 + 발주처·근무회사·역할) ----------
 META = {  # 프로젝트 번호 → (발주처, 근무회사, 역할)
     8: ("병무청", "에니아소프트", "개발 (레거시 전환·배치·SQL 튜닝)"),
-    7: ("에이치에스 컴퍼니 (자사 서비스)", "에이치에스 컴퍼니", "단독 수행 (설계·개발·배포·운영)"),
+    7: ("에이치에스 컴퍼니 (자사 서비스)", "에이치에스 컴퍼니", "2인 팀, 본인이 설계·개발·배포·운영 주도"),
     6: ("에이치에스 컴퍼니", "에이치에스 컴퍼니", "개발 (프론트엔드·백엔드·배포)"),
     5: ("국가정보자원관리원", "님버스테크", "개발 (운영 자동화)"),
     4: ("DB손해보험", "님버스테크", "개발 (RPA)"),
@@ -212,7 +212,7 @@ section.split { break-inside: auto; page-break-inside: auto; }
 STRENGTHS = [
     ("Java · Spring", [
         f"Java·Spring 기반 실무 {TOTAL} (병무청·K-water·국가정보자원관리원 등 공공기관 사업 포함)",
-        "Spring Boot 신규 설계·구축(LMS 단독), Legacy Spring → Spring Boot 전환, C 배치 → Spring Batch 전환",
+        "Spring Boot 신규 설계·구축(LMS, 2인 팀에서 주도), Legacy Spring → Spring Boot 전환, C 배치 → Spring Batch 전환",
         "Oracle SQL 분석·튜닝, PL/SQL, MyBatis",
     ]),
     ("LLM 바이브 코딩", [
@@ -319,7 +319,7 @@ SKILLS = [
     ("언어", "JavaScript / TypeScript", "중", [7, 6, 4], "React 프론트엔드, Brity RPA 스크립트. TypeScript는 강의 실습"),
     ("언어", "Python", "중", [], "실무 미사용. AI 챗봇·대회 에이전트·GraphRAG를 Python으로 개발"),
     ("언어", "SQL / PL/SQL", "상", [8, 3, 2], "복잡한 업무 쿼리, 실행계획 기반 튜닝, 프로시저·패키지"),
-    ("프레임워크", "Spring Boot", "상", [8, 7, 6], "LMS 단독 구축, Legacy Spring → Spring Boot 전환"),
+    ("프레임워크", "Spring Boot", "상", [8, 7, 6], "LMS 설계·구축 주도(2인 팀), Legacy Spring → Spring Boot 전환"),
     ("프레임워크", "Spring / eGovFramework", "중", [5, 3, 2], "공공 업무시스템 개발·유지보수"),
     ("프레임워크", "Spring Security · JWT · OAuth2.0", "상", [7], "인증·인가 구조 설계, 토큰 재발급, 소셜 로그인"),
     ("프레임워크", "Spring Batch", "중", [8], "C 배치를 Job·Step 기반 배치로 전환"),
