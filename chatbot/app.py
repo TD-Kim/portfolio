@@ -376,7 +376,7 @@ if "admin" in st.query_params:
                 st.session_state.pop("visit_paths", None)
             if "visit_paths" not in st.session_state:
                 with st.spinner("기록을 불러오는 중…"):
-                    st.session_state.visit_paths = conv_log.recent(months=3, limit=90, prefix="visits/")
+                    st.session_state.visit_paths = conv_log.recent(limit=90, prefix="visits/")
             vpaths = st.session_state.visit_paths
             if not vpaths:
                 st.caption("저장된 방문 기록이 아직 없어요. 매일 00:17 에 전날 기록이 저장돼요.")

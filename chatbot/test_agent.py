@@ -659,6 +659,10 @@ class LoggingTest(unittest.TestCase):
                     return 409, None
                 store[url] = f"sha{len(calls)}"
                 return (200 if "sha" in body else 201), {"content": {"sha": store[url]}}
+            if method == "GET" and url.endswith("/contents?ref=main"):
+                return 200, [{"type": "dir", "name": "2026-11", "path": "2026-11"},
+                             {"type": "dir", "name": "visits", "path": "visits"},
+                             {"type": "file", "name": "invites.json", "path": "invites.json"}]
             if method == "GET" and url.endswith("/contents/2026-11?ref=main"):
                 return 200, [{"type": "file", "name": "1102-0900_a_aaaa.md", "path": "2026-11/1102-0900_a_aaaa.md"},
                              {"type": "file", "name": "1102-1530_b_bbbb.md", "path": "2026-11/1102-1530_b_bbbb.md"}]
@@ -686,7 +690,13 @@ class LoggingTest(unittest.TestCase):
 
     def test_recent_lists_newest_first(self):
         log, _ = self.make_logger()
-        self.assertEqual(log.recent()[0], "2026-11/1102-1530_b_bbbb.md")
+        self.assertEqual(log.recent(), ["2026-11/1102-1530_b_bbbb.md", "2026-11/1102-0900_a_aaaa.md"])
+        self.assertEqual(log.recent(limit=1), ["2026-11/1102-1530_b_bbbb.md"])
+
+    def test_recent_keeps_old_conversations_after_months_without_any(self):
+        log, _ = self.make_logger()
+        log.clock = lambda: 1793588400.0 + 200 * 86400  # 마지막 대화에서 200일 뒤
+        self.assertEqual(len(log.recent()), 2)
 
     def test_failure_does_not_raise(self):
         from agent import ConversationLogger
@@ -716,14 +726,14 @@ class FixBoldTest(unittest.TestCase):
 
 class VisitLogTest(unittest.TestCase):
     def test_recent_lists_visit_files_newest_first_across_months(self):
-        import calendar
-
         from agent import ConversationLogger
 
         seen = []
 
         def http(method, url, body=None):
             seen.append(url)
+            if "/contents/visits?" in url:
+                return 200, [{"type": "dir", "name": m, "path": f"visits/{m}"} for m in ("2026-10", "2026-11")]
             if "/contents/visits/2026-11?" in url:
                 return 200, [{"type": "file", "name": "05.md", "path": "visits/2026-11/05.md"},
                              {"type": "file", "name": "06.md", "path": "visits/2026-11/06.md"}]
@@ -731,11 +741,10 @@ class VisitLogTest(unittest.TestCase):
                 return 200, [{"type": "file", "name": "31.md", "path": "visits/2026-10/31.md"}]
             return 404, None
 
-        now = calendar.timegm((2026, 11, 6, 3, 0, 0)) - 9 * 3600  # 한국 시간 11/6 03:00
-        log = ConversationLogger("t", "r", http=http, clock=lambda: now, background=False)
-        self.assertEqual(log.recent(months=2, prefix="visits/"),
+        log = ConversationLogger("t", "r", http=http, background=False)
+        self.assertEqual(log.recent(prefix="visits/"),
                          ["visits/2026-11/06.md", "visits/2026-11/05.md", "visits/2026-10/31.md"])
-        self.assertTrue(all("/contents/visits/" in u for u in seen))
+        self.assertTrue(all("/contents/visits" in u for u in seen))
 
     def test_report_module_matches_logs_repo_copy(self):
         import visits
